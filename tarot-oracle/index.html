@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0913">
+  <title>Астральный оракул — таро и звёзды отвечают на ваш вопрос</title>
+  <meta name="description" content="Задайте вопрос, и астральный оракул вытянет карты таро. Расклад с расшифровкой, с поправкой на фазу Луны и планету дня. Развлекательный сервис.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0913'/%3E%3Cpath d='M32 8l5.2 16.8L54 30l-16.8 5.2L32 52l-5.2-16.8L10 30l16.8-5.2z' fill='%23e4c07a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Астральный оракул, на главную">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span class="brand-text">Астральный оракул</span>
+    </a>
+    <nav class="header-nav" aria-label="Навигация">
+      <button class="ghost-btn" id="historyBtn" type="button">История</button>
+      <button class="ghost-btn" id="aboutBtn" type="button">Как работает</button>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span>Таро · Звёзды · Ваш вопрос</p>
+        <h1 id="heroTitle">Спросите звёзды.<br><em>Карты ответят.</em></h1>
+        <p class="lede">Сформулируйте то, что не даёт покоя. Оракул перемешает колоду из 78 карт, вытянет расклад и сложит из символов ответ — с поправкой на фазу Луны и планету дня.</p>
+
+        <ul class="hero-notes" aria-label="Особенности">
+          <li><span aria-hidden="true">✦</span> 78 карт с прямыми и перевёрнутыми значениями</li>
+          <li><span aria-hidden="true">☾</span> Настоящая фаза Луны на момент гадания</li>
+          <li><span aria-hidden="true">✧</span> Три расклада: на день, на ситуацию, на решение</li>
+        </ul>
+
+        <div class="constellation" aria-hidden="true">
+          <svg viewBox="0 0 420 260" fill="none">
+            <g stroke="rgba(228,192,122,.28)" stroke-width="1">
+              <path d="M42 178L108 118L172 146L236 76L302 108L364 54"/>
+              <path d="M172 146L196 208L268 196L302 108"/>
+            </g>
+            <g fill="#e4c07a">
+              <circle cx="42" cy="178" r="2.6"/><circle cx="108" cy="118" r="3.4"/>
+              <circle cx="172" cy="146" r="2.2"/><circle cx="236" cy="76" r="4"/>
+              <circle cx="302" cy="108" r="2.4"/><circle cx="364" cy="54" r="2.8"/>
+              <circle cx="196" cy="208" r="2.2"/><circle cx="268" cy="196" r="3"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="oracle-panel" id="oraclePanel">
+        <div class="panel-glow" aria-hidden="true"></div>
+        <form id="questionForm" novalidate>
+          <div class="panel-topline">
+            <span>Ваш вопрос</span>
+            <span class="panel-id">✦ ORACLE</span>
+          </div>
+
+          <label class="sr-only" for="question">Ваш вопрос к картам</label>
+          <div class="question-wrap">
+            <textarea id="question" name="question" maxlength="280" rows="3" placeholder="Например: Стоит ли мне менять работу в этом году?" autocomplete="off"></textarea>
+            <div class="counter" aria-hidden="true"><span id="charCount">0</span>/280</div>
+          </div>
+          <p class="field-error" id="questionError" role="alert" hidden>Напишите вопрос — хотя бы пару слов.</p>
+
+          <div class="quick-prompts" id="quickPrompts" aria-label="Примеры вопросов">
+            <button type="button" data-question="Стоит ли мне менять работу в этом году?" data-focus="career">Про работу</button>
+            <button type="button" data-question="Что происходит между нами и куда это ведёт?" data-focus="love">Про отношения</button>
+            <button type="button" data-question="Что поможет мне выйти из застоя?" data-focus="self">Про застой</button>
+            <button type="button" data-question="Стоит ли соглашаться на это предложение?" data-focus="decision">Про решение</button>
+          </div>
+
+          <fieldset class="control-group">
+            <legend>Сфера вопроса</legend>
+            <div class="chips" id="focusChips">
+              <button type="button" class="chip is-active" data-focus="auto">Авто</button>
+              <button type="button" class="chip" data-focus="love">Любовь</button>
+              <button type="button" class="chip" data-focus="career">Работа</button>
+              <button type="button" class="chip" data-focus="money">Деньги</button>
+              <button type="button" class="chip" data-focus="health">Здоровье</button>
+              <button type="button" class="chip" data-focus="decision">Решение</button>
+              <button type="button" class="chip" data-focus="self">Я и рост</button>
+            </div>
+          </fieldset>
+
+          <div class="inline-field">
+            <label for="zodiac">Ваш знак <span class="optional">необязательно</span></label>
+            <div class="select-wrap">
+              <select id="zodiac">
+                <option value="">Не указывать</option>
+                <option value="aries">Овен ♈</option>
+                <option value="taurus">Телец ♉</option>
+                <option value="gemini">Близнецы ♊</option>
+                <option value="cancer">Рак ♋</option>
+                <option value="leo">Лев ♌</option>
+                <option value="virgo">Дева ♍</option>
+                <option value="libra">Весы ♎</option>
+                <option value="scorpio">Скорпион ♏</option>
+                <option value="sagittarius">Стрелец ♐</option>
+                <option value="capricorn">Козерог ♑</option>
+                <option value="aquarius">Водолей ♒</option>
+                <option value="pisces">Рыбы ♓</option>
+              </select>
+              <span class="select-arrow" aria-hidden="true">⌄</span>
+            </div>
+          </div>
+
+          <fieldset class="control-group spread-group">
+            <legend>Расклад</legend>
+            <div class="spreads" id="spreadOptions">
+              <label class="spread-option is-active">
+                <input type="radio" name="spread" value="one" checked>
+                <span class="spread-visual" aria-hidden="true"><i></i></span>
+                <span class="spread-copy"><strong>Одна карта</strong><small>Быстрый ответ</small></span>
+              </label>
+              <label class="spread-option">
+                <input type="radio" name="spread" value="three">
+                <span class="spread-visual spread-visual--three" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="spread-copy"><strong>Три карты</strong><small>Прошлое · сейчас · будущее</small></span>
+              </label>
+              <label class="spread-option">
+                <input type="radio" name="spread" value="five">
+                <span class="spread-visual spread-visual--five" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="spread-copy"><strong>Пять карт</strong><small>Ситуация и совет</small></span>
+              </label>
+            </div>
+          </fieldset>
+
+          <button class="primary-btn" id="drawBtn" type="submit">
+            <span class="btn-label">Открыть карты</span>
+            <span class="btn-star" aria-hidden="true">✦</span>
+          </button>
+          <p class="micro">Колода тасуется криптографическим рандомайзером. Это развлечение, а не медицинский, юридический или финансовый совет.</p>
+        </form>
+      </div>
+    </section>
+
+    <section class="reading" id="readingSection" aria-labelledby="readingTitle" hidden>
+      <div class="reading-head">
+        <p class="eyebrow"><span class="eyebrow-line"></span><span id="readingKicker">Расклад готов</span></p>
+        <h2 id="readingTitle">Ваш вопрос</h2>
+        <p class="reading-question" id="readingQuestion"></p>
+        <div class="sky-bar" id="skyBar" aria-label="Астрологический фон"></div>
+      </div>
+
+      <div class="table-stage">
+        <div class="cards-row" id="cardsRow"></div>
+        <p class="table-hint" id="tableHint">Карты открываются одна за другой…</p>
+      </div>
+
+      <div class="verdict" id="verdict" hidden>
+        <div class="verdict-main">
+          <span class="verdict-eyebrow" id="verdictEyebrow">Короткий ответ</span>
+          <strong class="verdict-label" id="verdictLabel">—</strong>
+          <p id="verdictLine"></p>
+        </div>
+        <div class="verdict-meter" aria-hidden="true">
+          <span class="meter-track"><span class="meter-fill" id="meterFill"></span></span>
+          <span class="meter-caption" id="meterCaption">нейтрально</span>
+        </div>
+      </div>
+
+      <div class="interpretation" id="interpretation" aria-live="polite"></div>
+
+      <div class="reading-actions">
+        <button class="primary-btn primary-btn--small" id="againBtn" type="button">Ещё расклад</button>
+        <button class="ghost-btn ghost-btn--box" id="copyBtn" type="button">Скопировать ответ</button>
+        <button class="ghost-btn ghost-btn--box" id="newQuestionBtn" type="button">Новый вопрос</button>
+      </div>
+    </section>
+
+    <section class="how-section" id="how" aria-labelledby="howTitle">
+      <div class="how-head">
+        <p class="eyebrow"><span class="eyebrow-line"></span>Как это устроено</p>
+        <h2 id="howTitle">Немного магии и немного математики</h2>
+      </div>
+      <div class="how-grid">
+        <article class="how-card">
+          <span class="how-num">01</span>
+          <h3>Вы задаёте вопрос</h3>
+          <p>Чем конкретнее вопрос, тем точнее карты попадают в тему. Оракул сам определяет сферу: любовь, работа, деньги, здоровье или выбор.</p>
+        </article>
+        <article class="how-card">
+          <span class="how-num">02</span>
+          <h3>Колода тасуется</h3>
+          <p>78 карт перемешиваются криптографическим генератором случайных чисел. Каждая карта может лечь прямо или перевёрнуто — как в настоящем раскладе.</p>
+        </article>
+        <article class="how-card">
+          <span class="how-num">03</span>
+          <h3>Звёзды добавляют контекст</h3>
+          <p>Оракул считает реальную фазу Луны и планету дня, а стихии вытянутых карт складываются в общий тон ответа.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><span aria-hidden="true">✦</span> Астральный оракул — проект для развлечения и самопознания.</p>
+    <p>Карты не предсказывают будущее безоговорочно и не заменяют помощь специалиста. Решения принимаете вы.</p>
+  </footer>
+
+  <dialog class="modal" id="historyDialog" aria-labelledby="historyTitle">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">Архив</p>
+        <h2 id="historyTitle">История раскладов</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="Закрыть">✕</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+    <div class="modal-foot">
+      <button class="ghost-btn ghost-btn--box" id="clearHistoryBtn" type="button">Очистить историю</button>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">Честно</p>
+        <h2 id="aboutTitle">Как работает оракул</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="Закрыть">✕</button>
+    </div>
+    <div class="prose">
+      <p>Оракул — это генератор вдохновения, а не предсказательная машина. Вот что происходит под капотом:</p>
+      <ul>
+        <li><strong>Колода.</strong> 78 карт: 22 старших аркана и 56 младших. У каждой карты есть прямое и перевёрнутое значение, ключевые слова и совет.</li>
+        <li><strong>Случайность.</strong> Карты перемешиваются алгоритмом Фишера — Йетса на базе <code>crypto.getRandomValues</code>. Результат нельзя предсказать или подкрутить.</li>
+        <li><strong>Астрология.</strong> Фаза Луны считается по реальной дате, планета дня — по традиционному соответствию дней недели. Это художественный контекст, а не астрономический расчёт.</li>
+        <li><strong>Толкование.</strong> Значения карт соединяются с позициями расклада и сферой вопроса. Формулировки собираются из шаблонов, поэтому один и тот же расклад звучит по-разному.</li>
+      </ul>
+      <p class="prose-note">Сервис не хранит ваши вопросы на сервере: история раскладов лежит только в вашем браузере, в <code>localStorage</code>. Очистить её можно в любой момент.</p>
+      <p class="prose-note">Если вопрос касается здоровья, денег или юридических рисков, карты могут помочь сформулировать мысли, но решение стоит принимать с профильным специалистом.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="primary-btn primary-btn--small" type="button" data-close-dialog>Понятно</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data/cards.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
